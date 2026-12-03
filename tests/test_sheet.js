@@ -205,7 +205,7 @@ ok(html.includes("renderSheetSummary(row);") && html.includes("renderSheetSummar
   ok(/#sidebar \{\s*position: fixed; inset: 0; z-index: 20;/.test(inside) && /#viewport-wrap \{ height: 100%; \}/.test(inside),
      "**スマホでは、パネルを画面にかぶせ、石垣は常に画面いっぱいに出す**");
   ok(!/height: 45%/.test(inside) && !/height: 55%/.test(inside), "パネルが画面の上45%を占める組み方は無くなった");
-  ok(/#progress-overlay, #range-dialog, #bg-dialog \{ z-index: 25; \}/.test(inside),
+  ok(/#progress-overlay, #range-dialog, #bg-dialog, #multi-dialog \{ z-index: 25; \}/.test(inside),
      "読み込み中の表示と確認の窓は、メニューより手前に出す");
   ok(/#tour-hole \{[^}]*z-index: 30;/.test(css), "案内の切り抜きは、メニューより手前に出る");
 

@@ -43,7 +43,7 @@
 **`run_all.js` が冒頭で抽出を自動実行する**ので、通常はこれだけでよい。
 
 ```bash
-node tests/run_all.js       # 抽出 + 全テストを一括実行（34ファイル・2753件）
+node tests/run_all.js       # 抽出 + 全テストを一括実行（35ファイル・2864件）
 ```
 
 抽出の自動化は必ず維持すること。以前は手動だったため、`index.html` を壊しても
@@ -71,7 +71,8 @@ node tests/run_all.js       # 抽出 + 全テストを一括実行（34ファイ
 | `test_rhino_dxf.js` | Rhino形式DXFの読み込み | 9 |
 | `test_lwpolyline.js` | LWPOLYLINE形式DXFの読み込み | 20 |
 | `test_aspect.js` | アスペクト比 | 16 |
-| `test_zip.js` | ZIP書き出し(CRC32・ZIP構造) | 19 |
+| `test_zip.js` | ZIP書き出し(CRC32・ZIP構造・フォルダに分けた名前) | 23 |
+| `test_multidxf.js` | 複数のDXFから書き出す(フォルダ名の重複・範囲を揃えるときの最小と最大・入力した側を使う・結果の一覧) | 35 |
 | `test_unzip.js` | ZIP読み込み(自分で書いたものを読み戻す往復) | 19 |
 | `test_bundlecsv.js` | 作業データのCSV(データ名・ファイル名・記録の状況・点検者) | 63 |
 | `test_thickline.js` | 選択の輪郭線(太線の板の組み立て) | 23 |
@@ -86,7 +87,7 @@ node tests/run_all.js       # 抽出 + 全テストを一括実行（34ファイ
 | `test_minimap.js` | 俯瞰ミニマップ(軸の並び・スケールバー) | 17 |
 | `test_uiscale.js` | 文字の大きさ(直書きが残っていないか) | 15 |
 | `test_devhost.js` | 開発版の印を出す条件 | 15 |
-| `test_i18n.js` | 英語の表示(対応表・訳し忘れ・案内3本・利用者の名前とデータは訳さない) | 1572 |
+| `test_i18n.js` | 英語の表示(対応表・訳し忘れ・案内3本・利用者の名前とデータは訳さない) | 1646 |
 | `integration_test.js` | 実データでの統合テスト | 5 |
 
 **全テストが通ることを確認してからコミットする。**

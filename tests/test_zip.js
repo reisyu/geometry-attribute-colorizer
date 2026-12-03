@@ -100,6 +100,18 @@ function parseZip(buf) {
   const one = parseZip(Buffer.from(await (await F.buildZip([{ name: "a.svg", text: "" }])).arrayBuffer()));
   ok(one.count === 1 && one.files[0].text === "" && one.files[0].crc === 0, "空のファイル1件でもZIPとして成立する");
 
+  // --- フォルダに分けたZIP(複数のDXFから書き出す、§8.7.5) ---
+  // 名前に「/」を入れるだけでフォルダになる。フォルダ自体の項目は作らない(展開ソフトが作る)
+  const nested = parseZip(Buffer.from(await (await F.buildZip([
+    { name: "本丸東面/本丸東面_elevation_Width.svg", text: "<svg/>" },
+    { name: "本丸西面/本丸西面_elevation_Width.svg", text: "<svg></svg>" },
+    { name: "結果.txt", text: "結果\r\n" },
+  ])).arrayBuffer()));
+  ok(nested.count === 3, "フォルダに分けた3件が入る");
+  ok(nested.files[0].name === "本丸東面/本丸東面_elevation_Width.svg", "フォルダ付きの名前がそのまま残る");
+  ok(nested.files.every((f) => f.flags & 0x0800), "フォルダ付きの名前もUTF-8の印が付く");
+  ok(nested.files[2].text === "結果\r\n", "結果の一覧も展開できる");
+
   console.log(`\n===== ${pass}成功 / ${fail}失敗 =====`);
   process.exit(fail ? 1 : 0);
 })();

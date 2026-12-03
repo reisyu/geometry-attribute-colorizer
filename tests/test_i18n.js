@@ -100,6 +100,21 @@ same("作業データを開きました: 123 オブジェクト\n記録 5 行 / 
 same("12行 / 属性2列", "12 rows / 2 attribute columns");
 same("点検項目まとめ: ", "Inspection summary: ");
 
+/* 複数のDXFから書き出す(§8.7.5)。ファイル名・フォルダ名は訳さない */
+same("DXF 2/10: 本丸東面.dxf", "DXF 2/10: 本丸東面.dxf");
+same("DXF 2/10: 本丸東面.dxf\nまとめて書き出し中... Area(面積) (3/7)", "DXF 2/10: 本丸東面.dxf\nExporting the set... Area (3/7)");
+same("2 本のDXFを1つずつ読み込み、それぞれ 7 枚の図を書き出します。ZIPは1つで、中をDXFごとのフォルダに分けます。",
+     "Loads 2 DXF files one at a time and exports 7 drawings from each. Everything goes into one ZIP, with a folder for each DXF.");
+same("3 本のDXFから 21 枚の図をZIPにまとめました (512 KB)", "21 drawings from 3 DXF files packed into a ZIP (512 KB)");
+same("1 本のDXFから 1 枚の図をZIPにまとめました (8 KB)", "1 drawing from 1 DXF file packed into a ZIP (8 KB)");
+same("本丸東面.dxf: フォルダ 本丸東面 に 7 枚(石 123 個)", "本丸東面.dxf: 7 drawings in folder 本丸東面 (123 stones)");
+same("壊れ.dxf: 読み込めませんでした(輪郭になるポリラインが見つかりませんでした)",
+     "壊れ.dxf: could not be loaded (No polylines forming outlines were found)");
+same("  Width(幅): 0.1 〜 1.5", "  Width: 0.1 to 1.5");
+same("  Tilt(傾斜角): -3.5 〜 45", "  Tilt: -3.5 to 45");
+same("  このDXFに無い属性: 石種・Area(面積)", "  Attributes not in this DXF: 石種, Area");
+same("読み込めなかったDXF: 東・西.dxf", "DXF files that could not be loaded: 東・西.dxf");
+
 /* ---------- 利用者の名前は訳さない ---------- */
 same("石種", "石種");
 same("花崗岩", "花崗岩");

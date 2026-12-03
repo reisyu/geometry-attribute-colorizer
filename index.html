@@ -745,7 +745,7 @@
   #tour-card h3 { color: var(--accent); font-size: calc(15px * var(--ui-scale)); margin: 0 0 6px; }
   #tour-card .tour-note { margin-top: 10px; font-size: calc(12px * var(--ui-scale)); }
   #tour-dim { position: fixed; inset: 0; background: rgba(8, 9, 11, 0.62); z-index: 30; }
-  #range-dialog, #bg-dialog {
+  #range-dialog, #bg-dialog, #multi-dialog {
     position: absolute;
     inset: 0;
     display: none;
@@ -754,8 +754,8 @@
     background: rgba(23, 25, 29, 0.75);
     z-index: 11;
   }
-  #range-dialog.active, #bg-dialog.active { display: flex; }
-  #range-dialog-box, #bg-dialog-box {
+  #range-dialog.active, #bg-dialog.active, #multi-dialog.active { display: flex; }
+  #range-dialog-box, #bg-dialog-box, #multi-dialog-box {
     background: var(--panel);
     border: 1px solid var(--warn);
     border-radius: 8px;
@@ -764,18 +764,20 @@
     font-size: calc(13px * var(--ui-scale));
     line-height: 1.7;
   }
-  #range-dialog-box h3, #bg-dialog-box h3 {
+  #range-dialog-box h3, #bg-dialog-box h3, #multi-dialog-box h3 {
     font-size: calc(14px * var(--ui-scale));
     color: var(--warn);
     margin-bottom: 10px;
   }
-  #range-dialog-box .rd-detail, #bg-dialog-box .rd-detail {
+  #range-dialog-box .rd-detail, #bg-dialog-box .rd-detail, #multi-dialog-box .rd-detail {
     color: var(--ink-dim);
     font-size: calc(12px * var(--ui-scale));
     margin: 10px 0 16px;
   }
-  #range-dialog-box .rd-buttons, #bg-dialog-box .rd-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
-  #range-dialog-box .rd-buttons button, #bg-dialog-box .rd-buttons button { margin-top: 0; }
+  #range-dialog-box .rd-buttons, #bg-dialog-box .rd-buttons, #multi-dialog-box .rd-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+  #range-dialog-box .rd-buttons button, #bg-dialog-box .rd-buttons button, #multi-dialog-box .rd-buttons button { margin-top: 0; }
+  /* 複数DXFの確認は、何が起きるかを行に分けて書く */
+  #mdd-detail { white-space: pre-line; }
   #progress-box {
     background: var(--panel);
     border: 1px solid var(--panel-edge);
@@ -785,6 +787,7 @@
     text-align: center;
   }
   #progress-text {
+    white-space: pre-line;   /* 複数DXFの書き出しでは、何本目かと手の2行になる */
     font-size: calc(13px * var(--ui-scale));
     color: var(--ink);
     margin-bottom: 12px;
@@ -1161,6 +1164,8 @@
 
   @media (max-width: 700px) {
     body { flex-direction: column; }
+    /* 複数のDXFから書き出す(§8.7.5)はパソコン・iPad向け。スマホでDXFを何本も選ぶ使い方は無い */
+    .multi-dxf { display: none !important; }
     /* ---- スマホ: 左のパネルを全画面のメニューにする(§10.11.3、v1.54.0) ----
        石垣は常に画面いっぱいに出す。パネルは上の帯の「≡」で開き、画面の上にかぶせる。
        v1.53.2 までは画面の上45%を占めていて、石垣が下の半分にしか見えなかった */
@@ -1183,7 +1188,7 @@
       font-size: calc(22px * var(--ui-scale)); cursor: pointer;
     }
     /* 読み込み中の表示と確認の窓は、メニューを開いたまま出ても見えるように手前に出す */
-    #progress-overlay, #range-dialog, #bg-dialog { z-index: 25; }
+    #progress-overlay, #range-dialog, #bg-dialog, #multi-dialog { z-index: 25; }
     /* 縦積みではパネルが上にあるので、つまみも上端に回す */
     #panel-toggle {
       left: 50%; top: 0;
@@ -1795,6 +1800,33 @@ DXF・内蔵サンプル・このアプリが書き出したGLB(作業データ�
 範囲が成立しないため飛ばした属性: {}|Attributes skipped because of an invalid range: $1
 (最小値が最大値を上回っています。範囲を見直すか、チェックを外してください)|(The minimum is above the maximum. Check the range or uncheck the option)
 もう一度ボタンを押すと、メールやチャットに送れます。|Press the button again to send it by email or chat.
+複数のDXFからまとめて書き出す…|Export from multiple DXF files…
+DXFを複数選ぶと、1つずつ読み込んで上と同じ図を書き出し、DXFごとのフォルダに分けてZIP1つにまとめます。対象の属性とSVGの設定は、いまの選択を使います|Choose several DXF files to load them one at a time and export the same drawings as above, packed into one ZIP with a folder for each DXF. The current attribute selection and SVG settings are used.
+複数のDXFからまとめて書き出します|Export from multiple DXF files
+ファイルごとの範囲で書き出す|Export with a range per file
+範囲を揃えて書き出す|Export with a shared range
+書き出す|Export
+{#} 本のDXFを1つずつ読み込み、それぞれ {#} 枚の図を書き出します。ZIPは1つで、中をDXFごとのフォルダに分けます。|Loads $1 DXF {1|file|files} one at a time and exports $2 {2|drawing|drawings} from each. Everything goes into one ZIP, with a folder for each DXF.
+色の範囲を選んでください。範囲を入力した側は、どちらでもその値を使います。|Choose how to set the color range. Where you entered a minimum or maximum, that value is used either way.
+ファイルごと: それぞれのDXFの値の幅で塗ります。1本ずつ書き出したときと同じ図です。|Per file: each DXF is colored by its own range of values, the same as exporting each file separately.
+揃える: 全部のDXFの値の幅で塗るので、図を並べて比べられます。DXFを2回読むため、時間はおよそ2倍かかります。|Shared: all DXF files are colored by the range across all of them, so the drawings can be compared side by side. Each DXF is read twice, so it takes about twice as long.
+選んだ属性は、どれも範囲の最小・最大を入力してあるため、どのDXFも同じ範囲で塗ります。|Every selected attribute has both a minimum and a maximum entered, so all DXF files are colored with the same range.
+いま開いているデータは閉じ、終わったあとは最後のDXFを表示します。背景モデルは図に入れません。|The data open now will be closed, and the last DXF stays on screen when finished. Background models are not included in the drawings.
+DXFが選ばれていません。拡張子が .dxf のファイルを選んでください。|No DXF file was chosen. Choose files with the .dxf extension.
+ファイルを読み取れませんでした|The file could not be read
+輪郭になるポリラインが見つかりませんでした|No polylines forming outlines were found
+色の範囲を調べています|Checking the color range
+DXF {#}/{#}: {=}|DXF $1/$2: $3
+読み込めなかったDXF: {=}|DXF files that could not be loaded: $1
+飛ばした図があります。くわしくはZIPの中の結果.txtを見てください。|Some drawings were skipped. See the results text file (.txt) in the ZIP for details.
+{#} 本のDXFから {#} 枚の図をZIPにまとめました ({#} KB)|$2 {2|drawing|drawings} from $1 DXF {1|file|files} packed into a ZIP ($3 KB)
+複数のDXFからまとめて書き出した結果|Results of exporting from multiple DXF files
+色の範囲: 全部のDXFで揃える|Color range: shared across all DXF files
+色の範囲: ファイルごと|Color range: per file
+{=}: 読み込めませんでした({})|$1: could not be loaded ($2)
+{=}: フォルダ {=} に {#} 枚(石 {#} 個)|$1: $3 {3|drawing|drawings} in folder $2 ($4 {4|stone|stones})
+このDXFに無い属性: {}|Attributes not in this DXF: $1
+{}: {=} 〜 {=}|$1: $2 to $3
 まとめた図を送る ({}枚)|Send set ($1 {1|drawing|drawings})
 共有シートを開きます(メール・チャットのほか「ファイルに保存」も選べます)|Opens the share sheet (email, chat or "Save to Files")
 まとめてZIPを作る|Build set as ZIP
@@ -2508,6 +2540,13 @@ const I18N = (() => {
     <div class="row hint">
       属性ごとの立面図を一度に書き出し、ZIP1つにまとめます。向きと縮尺が揃うので並べて見比べられます
     </div>
+    <div class="row multi-dxf">
+      <button class="ghost" id="multi-dxf-btn" style="margin-top:0">複数のDXFからまとめて書き出す…</button>
+      <input type="file" id="multi-dxf-input" accept=".dxf" multiple style="display:none">
+    </div>
+    <div class="row hint multi-dxf">
+      DXFを複数選ぶと、1つずつ読み込んで上と同じ図を書き出し、DXFごとのフォルダに分けてZIP1つにまとめます。対象の属性とSVGの設定は、いまの選択を使います
+    </div>
 
     <details class="adv">
       <summary>まとめ書き出しの対象(属性の選択)</summary>
@@ -2644,6 +2683,20 @@ const I18N = (() => {
         <button class="action" id="bgd-with">背景を入れて書き出す</button>
         <button class="ghost" id="bgd-without">背景なしで書き出す</button>
         <button class="ghost" id="bgd-cancel">やめる</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="multi-dialog">
+    <div id="multi-dialog-box">
+      <h3>複数のDXFからまとめて書き出します</h3>
+      <div id="mdd-message"></div>
+      <div class="rd-detail" id="mdd-detail"></div>
+      <div class="rd-buttons">
+        <button class="action" id="mdd-each">ファイルごとの範囲で書き出す</button>
+        <button class="ghost" id="mdd-shared">範囲を揃えて書き出す</button>
+        <button class="action" id="mdd-go">書き出す</button>
+        <button class="ghost" id="mdd-cancel">やめる</button>
       </div>
     </div>
   </div>
@@ -3282,7 +3335,7 @@ let meshes = [];                 // {mesh, matchName} の配列
 let csvRows = [];                // CSVの行(オブジェクトの配列)
 let csvColumns = [];             // 列名
 let originalMaterials = new Map(); // mesh.uuid -> 元マテリアル
-const APP_VERSION = "1.55.2";     // リリース時に更新する(CHANGELOG.mdと対応)
+const APP_VERSION = "1.56.0";     // リリース時に更新する(CHANGELOG.mdと対応)
 
 /* 安定版の公開先。**ここが決まるまでは空のままにする**。
 
@@ -4325,175 +4378,190 @@ function loadDXFFile(file) {
   setStatus("DXFを解析中...");
   showProgress("DXFを解析中...", 0);
   const reader = new FileReader();
-  reader.onload = async () => {
-    try {
-      // パース自体はテキスト走査1回なので同期でも比較的速いが、
-      // 直前にプログレスを描画させるため1フレーム待つ
-      await nextFrame();
-      const contours = await parseDXF(reader.result, (ratio) => {
-        showProgress(`DXFを解析中... ${Math.round(ratio * 100)}%`, ratio * 0.3);
-      });
-      if (contours.length === 0) {
-        hideProgress();
-        // 「見つからない」だけでは利用者が原因を切り分けられないため、
-        // 対応形式を具体的に示す(頂点3個未満の線しか無い場合などに出る)
-        setStatus(
-          "DXFから輪郭になるポリラインが見つかりませんでした。\n" +
-          "対応形式: LWPOLYLINE / POLYLINE(頂点3個以上)。\n" +
-          "線分(LINE)・スプライン(SPLINE)・円弧のみのファイルは読み込めません。\n" +
-          "CADでポリラインに変換してから書き出してください。", true);
-        return;
-      }
-
-      // --- 原点シフト量を決める ---
-      // 背景モデルが表示中の場合のみ既存のシフト量を再利用して位置を揃える。
-      // それ以外は新しいDXFの中心で再計算する(別の場所のデータを読み込んだとき、
-      // 古いシフト量のせいでfloat32精度が崩れるのを防ぐ)
-      let ox, oy, oz;
-      if (worldOffset.set && backgroundRoot) {
-        ox = worldOffset.x; oy = worldOffset.y; oz = worldOffset.z;
-      } else {
-        let minX = Infinity, minY = Infinity, minZ = Infinity;
-        let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
-        for (const c of contours) {
-          for (const [px, py, pz] of c.verts) {
-            if (px < minX) minX = px; if (px > maxX) maxX = px;
-            if (py < minY) minY = py; if (py > maxY) maxY = py;
-            if (pz < minZ) minZ = pz; if (pz > maxZ) maxZ = pz;
-          }
-        }
-        ox = (minX + maxX) / 2; oy = (minY + maxY) / 2; oz = (minZ + maxZ) / 2;
-        worldOffset.set = true;
-        worldOffset.x = ox; worldOffset.y = oy; worldOffset.z = oz;
-      }
-
-      // --- メッシュ生成 + 属性計算(チャンク分割でUIを固めない) ---
-      disposeModel();
-      setHighlight(null);
-      originalMaterials.clear();
-      modelRoot = new THREE.Group();
-      modelRoot.name = "DXF";
-      meshes = [];
-      const csvLines = ["ID,Width,Height,Area,FillRate,Aspect,Tilt,RectAngle,Flatness,SelfIntersect,X,Y,Z,SrcID"];
-      let failed = 0;
-      const usedIds = new Set();  // IDの一意化用(同一レイヤーのDXF対策)
-
-      const CHUNK = 200;
-      const total = contours.length;
-      const sharedMaterialParams = { color: 0xb8bcc4, roughness: 0.85, metalness: 0.0, side: THREE.DoubleSide };
-
-      for (let start = 0; start < total; start += CHUNK) {
-        const end = Math.min(start + CHUNK, total);
-        for (let ci = start; ci < end; ci++) {
-          const contour = contours[ci];
-          // レイヤー名の末尾の数字をIDにする(数字がなければレイヤー名そのまま)。
-          // 全ポリラインが同一レイヤーのDXF(Rhino出力等)でもIDが重複しないよう、
-          // 使用済みのIDには連番を付けて一意化する(読み込み後に自動採番で振り直される)
-          const m = contour.layer.match(/(\d+)\s*$/);
-          let id = m ? m[1] : contour.layer;
-          if (usedIds.has(id)) {
-            let n = 2;
-            while (usedIds.has(`${id}_${n}`)) n++;
-            id = `${id}_${n}`;
-          }
-          usedIds.add(id);
-
-          const attrs = computeContourAttributes(contour.verts);
-          if (!attrs) { failed++; continue; }
-
-          // 三角形分割(投影した2D座標を使い、頂点は元の3D座標で構築)
-          const shapeVecs = attrs.pts2d.map((p) => new THREE.Vector2(p[0], p[1]));
-          let triangles;
-          try {
-            triangles = THREE.ShapeUtils.triangulateShape(shapeVecs, []);
-          } catch (e) { failed++; continue; }
-
-          const positions = new Float32Array(contour.verts.length * 3);
-          for (let i = 0; i < contour.verts.length; i++) {
-            positions[i * 3] = contour.verts[i][0] - ox;
-            // DXFはZ-up、Three.jsはY-upなので座標軸を入れ替える(Y<->Z)
-            positions[i * 3 + 1] = contour.verts[i][2] - oz;
-            positions[i * 3 + 2] = -(contour.verts[i][1] - oy);
-          }
-          const geometry = new THREE.BufferGeometry();
-          geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-          geometry.setIndex(triangles.flat());
-          geometry.computeVertexNormals();
-
-          const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial(sharedMaterialParams));
-          mesh.name = id;
-          mesh.userData.isContour = true;  // 頂点順序が輪郭そのもの(SVG書き出し対象)
-          // 元ID(レイヤー名由来)を持たせる。表示上のIDは§7で振り直されるため、
-          // 書き出したCSVを読み戻すときの照合にはこちらを使う(§6.3.2)
-          mesh.userData.srcId = id;
-          // 中心線(傾きライン): Z-up→Y-up変換+原点シフトを適用して保存
-          mesh.userData.rectLine = {
-            a: [attrs.rectLine.a[0] - ox, attrs.rectLine.a[2] - oz, -(attrs.rectLine.a[1] - oy)],
-            b: [attrs.rectLine.b[0] - ox, attrs.rectLine.b[2] - oz, -(attrs.rectLine.b[1] - oy)],
-            n: attrs.rectLine.n,  // 面の法線(Z-up、描画時に変換して浮かせ方向に使う)
-            f: attrs.flatness,    // 平面からの最大ズレ(浮かせ量の計算に使う)
-            angle: attrs.rectAngle,
-          };
-          modelRoot.add(mesh);
-          meshes.push({ mesh, matchName: id });
-          originalMaterials.set(mesh.uuid, mesh.material);
-
-          // 重心(オフセット前の元座標)
-          let gx = 0, gy = 0, gz = 0;
-          for (const p of contour.verts) { gx += p[0]; gy += p[1]; gz += p[2]; }
-          gx /= contour.verts.length; gy /= contour.verts.length; gz /= contour.verts.length;
-
-          csvLines.push(
-            `${id},${attrs.width.toFixed(4)},${attrs.height.toFixed(4)},` +
-            `${attrs.area.toFixed(6)},${attrs.fillRate.toFixed(4)},${attrs.aspect === null ? "" : attrs.aspect.toFixed(4)},${attrs.tilt.toFixed(2)},` +
-            `${attrs.rectAngle.toFixed(2)},${attrs.flatness.toFixed(4)},${attrs.selfIntersect.toFixed(4)},` +
-            `${gx.toFixed(4)},${gy.toFixed(4)},${gz.toFixed(4)},${id}`
-          );
-        }
-        showProgress(`属性を計算中... ${end.toLocaleString()} / ${total.toLocaleString()}`, end / total);
-        await nextFrame();  // ブラウザに制御を返す(UIが固まらない)
-      }
-
-      scene.add(modelRoot);
-      refreshRectLinesAfterLoad();
-      frameAll();
-      updateDistanceValueText();
-      hideProgress();
-      document.getElementById("dropzone-hint").classList.add("hidden");
-      document.getElementById("sample-badge").classList.remove("active");
-      document.getElementById("glb-btn").classList.add("loaded");
-      document.getElementById("glb-btn").textContent = file.name;
-      document.getElementById("export-glb-btn").disabled = false;
-      document.getElementById("export-bundle-btn").disabled = false;
-      document.getElementById("export-svg-btn").disabled = false;
-      document.getElementById("export-current-view-svg-btn").disabled = false;
-
-      // --- 計算した属性をCSVとして読み込み、自動で色分けまで実行 ---
-      loadCSVText(csvLines.join("\n"), "(自動計算) " + file.name.replace(/\.dxf$/i, "") + "_attributes.csv");
-      document.getElementById("attr-source-state").textContent =
-        "✓ DXFから自動計算した属性を使用中(CSVの読み込みは不要です)";
-      document.getElementById("attr-source-state").style.color = "var(--accent)";
-      setTimeout(() => {
-        document.getElementById("apply-btn").click();
-        renumberIds();  // IDを立面図の左下から自動採番(元IDはSrcID属性に保持)
-        offerNoteRestore();  // 同じデータの前回の入力が残っていれば復元を提案する
-        let msg = `DXFを読み込みました: ${meshes.length} オブジェクト\n` +
-          `幾何属性(幅・高さ・面積など)を自動計算しました。\n` +
-          `IDは立面図の左下から自動採番済み(元IDはSrcID属性)。\n` +
-          `原点シフト量: (${ox.toFixed(1)}, ${oy.toFixed(1)}, ${oz.toFixed(1)})`;
-        if (failed > 0) msg += `\n計算できなかったオブジェクト: ${failed} 個`;
-        // 形状を変えて読み込んだ点・除外した点は黙って進めず必ず知らせる
-        if (contours.bulges > 0) msg += `\n円弧(バルジ)${contours.bulges} 箇所は直線として読み込みました`;
-        if (contours.openSkipped > 0) msg += `\n閉じていないポリライン ${contours.openSkipped} 本は対象外にしました`;
-        if (contours.openUsed > 0) msg += `\n閉じフラグの無いポリライン ${contours.openUsed} 本を輪郭として扱いました`;
-        setStatus(msg, failed > 0 || contours.openSkipped > 0);
-      }, 100);
-    } catch (err) {
-      hideProgress();
-      setStatus("DXFの読み込みに失敗しました: " + err.message, true);
-    }
-  };
+  reader.onload = () => { loadDXFText(reader.result, file.name); };
+  reader.onerror = () => { hideProgress(); setStatus("ファイルの読み取りに失敗しました。", true); };
   reader.readAsText(file);
+}
+
+/* DXFの文字列から石を作り、属性の計算・色分け・IDの採番まで済ませる。
+   **終わるまで待てる**(Promise)。複数のDXFを順に書き出すとき(§8.7.5)、
+   採番の前に次の手へ進まないようにするため。
+   戻り値: { ok: true } または { ok: false, reason }。知らせ(setStatus)はどちらでも出す。
+   opt.batch    : まとめ処理の中。前回の入力の復元を訊かない
+   opt.progress : 進み具合の出し先 (text, ratio)。既定は showProgress */
+async function loadDXFText(text, fileName, opt = {}) {
+  const progress = opt.progress || showProgress;
+  try {
+    // パース自体はテキスト走査1回なので同期でも比較的速いが、
+    // 直前にプログレスを描画させるため1フレーム待つ
+    await nextFrame();
+    const contours = await parseDXF(text, (ratio) => {
+      progress(`DXFを解析中... ${Math.round(ratio * 100)}%`, ratio * 0.3);
+    });
+    if (contours.length === 0) {
+      hideProgress();
+      // 「見つからない」だけでは利用者が原因を切り分けられないため、
+      // 対応形式を具体的に示す(頂点3個未満の線しか無い場合などに出る)
+      setStatus(
+        "DXFから輪郭になるポリラインが見つかりませんでした。\n" +
+        "対応形式: LWPOLYLINE / POLYLINE(頂点3個以上)。\n" +
+        "線分(LINE)・スプライン(SPLINE)・円弧のみのファイルは読み込めません。\n" +
+        "CADでポリラインに変換してから書き出してください。", true);
+      return { ok: false, reason: "輪郭になるポリラインが見つかりませんでした" };
+    }
+
+    // --- 原点シフト量を決める ---
+    // 背景モデルが表示中の場合のみ既存のシフト量を再利用して位置を揃える。
+    // それ以外は新しいDXFの中心で再計算する(別の場所のデータを読み込んだとき、
+    // 古いシフト量のせいでfloat32精度が崩れるのを防ぐ)
+    let ox, oy, oz;
+    if (worldOffset.set && backgroundRoot) {
+      ox = worldOffset.x; oy = worldOffset.y; oz = worldOffset.z;
+    } else {
+      let minX = Infinity, minY = Infinity, minZ = Infinity;
+      let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+      for (const c of contours) {
+        for (const [px, py, pz] of c.verts) {
+          if (px < minX) minX = px; if (px > maxX) maxX = px;
+          if (py < minY) minY = py; if (py > maxY) maxY = py;
+          if (pz < minZ) minZ = pz; if (pz > maxZ) maxZ = pz;
+        }
+      }
+      ox = (minX + maxX) / 2; oy = (minY + maxY) / 2; oz = (minZ + maxZ) / 2;
+      worldOffset.set = true;
+      worldOffset.x = ox; worldOffset.y = oy; worldOffset.z = oz;
+    }
+
+    // --- メッシュ生成 + 属性計算(チャンク分割でUIを固めない) ---
+    disposeModel();
+    setHighlight(null);
+    originalMaterials.clear();
+    modelRoot = new THREE.Group();
+    modelRoot.name = "DXF";
+    meshes = [];
+    const csvLines = ["ID,Width,Height,Area,FillRate,Aspect,Tilt,RectAngle,Flatness,SelfIntersect,X,Y,Z,SrcID"];
+    let failed = 0;
+    const usedIds = new Set();  // IDの一意化用(同一レイヤーのDXF対策)
+
+    const CHUNK = 200;
+    const total = contours.length;
+    const sharedMaterialParams = { color: 0xb8bcc4, roughness: 0.85, metalness: 0.0, side: THREE.DoubleSide };
+
+    for (let start = 0; start < total; start += CHUNK) {
+      const end = Math.min(start + CHUNK, total);
+      for (let ci = start; ci < end; ci++) {
+        const contour = contours[ci];
+        // レイヤー名の末尾の数字をIDにする(数字がなければレイヤー名そのまま)。
+        // 全ポリラインが同一レイヤーのDXF(Rhino出力等)でもIDが重複しないよう、
+        // 使用済みのIDには連番を付けて一意化する(読み込み後に自動採番で振り直される)
+        const m = contour.layer.match(/(\d+)\s*$/);
+        let id = m ? m[1] : contour.layer;
+        if (usedIds.has(id)) {
+          let n = 2;
+          while (usedIds.has(`${id}_${n}`)) n++;
+          id = `${id}_${n}`;
+        }
+        usedIds.add(id);
+
+        const attrs = computeContourAttributes(contour.verts);
+        if (!attrs) { failed++; continue; }
+
+        // 三角形分割(投影した2D座標を使い、頂点は元の3D座標で構築)
+        const shapeVecs = attrs.pts2d.map((p) => new THREE.Vector2(p[0], p[1]));
+        let triangles;
+        try {
+          triangles = THREE.ShapeUtils.triangulateShape(shapeVecs, []);
+        } catch (e) { failed++; continue; }
+
+        const positions = new Float32Array(contour.verts.length * 3);
+        for (let i = 0; i < contour.verts.length; i++) {
+          positions[i * 3] = contour.verts[i][0] - ox;
+          // DXFはZ-up、Three.jsはY-upなので座標軸を入れ替える(Y<->Z)
+          positions[i * 3 + 1] = contour.verts[i][2] - oz;
+          positions[i * 3 + 2] = -(contour.verts[i][1] - oy);
+        }
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+        geometry.setIndex(triangles.flat());
+        geometry.computeVertexNormals();
+
+        const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial(sharedMaterialParams));
+        mesh.name = id;
+        mesh.userData.isContour = true;  // 頂点順序が輪郭そのもの(SVG書き出し対象)
+        // 元ID(レイヤー名由来)を持たせる。表示上のIDは§7で振り直されるため、
+        // 書き出したCSVを読み戻すときの照合にはこちらを使う(§6.3.2)
+        mesh.userData.srcId = id;
+        // 中心線(傾きライン): Z-up→Y-up変換+原点シフトを適用して保存
+        mesh.userData.rectLine = {
+          a: [attrs.rectLine.a[0] - ox, attrs.rectLine.a[2] - oz, -(attrs.rectLine.a[1] - oy)],
+          b: [attrs.rectLine.b[0] - ox, attrs.rectLine.b[2] - oz, -(attrs.rectLine.b[1] - oy)],
+          n: attrs.rectLine.n,  // 面の法線(Z-up、描画時に変換して浮かせ方向に使う)
+          f: attrs.flatness,    // 平面からの最大ズレ(浮かせ量の計算に使う)
+          angle: attrs.rectAngle,
+        };
+        modelRoot.add(mesh);
+        meshes.push({ mesh, matchName: id });
+        originalMaterials.set(mesh.uuid, mesh.material);
+
+        // 重心(オフセット前の元座標)
+        let gx = 0, gy = 0, gz = 0;
+        for (const p of contour.verts) { gx += p[0]; gy += p[1]; gz += p[2]; }
+        gx /= contour.verts.length; gy /= contour.verts.length; gz /= contour.verts.length;
+
+        csvLines.push(
+          `${id},${attrs.width.toFixed(4)},${attrs.height.toFixed(4)},` +
+          `${attrs.area.toFixed(6)},${attrs.fillRate.toFixed(4)},${attrs.aspect === null ? "" : attrs.aspect.toFixed(4)},${attrs.tilt.toFixed(2)},` +
+          `${attrs.rectAngle.toFixed(2)},${attrs.flatness.toFixed(4)},${attrs.selfIntersect.toFixed(4)},` +
+          `${gx.toFixed(4)},${gy.toFixed(4)},${gz.toFixed(4)},${id}`
+        );
+      }
+      progress(`属性を計算中... ${end.toLocaleString()} / ${total.toLocaleString()}`, end / total);
+      await nextFrame();  // ブラウザに制御を返す(UIが固まらない)
+    }
+
+    scene.add(modelRoot);
+    refreshRectLinesAfterLoad();
+    frameAll();
+    updateDistanceValueText();
+    hideProgress();
+    document.getElementById("dropzone-hint").classList.add("hidden");
+    document.getElementById("sample-badge").classList.remove("active");
+    document.getElementById("glb-btn").classList.add("loaded");
+    document.getElementById("glb-btn").textContent = fileName;
+    document.getElementById("export-glb-btn").disabled = false;
+    document.getElementById("export-bundle-btn").disabled = false;
+    document.getElementById("export-svg-btn").disabled = false;
+    document.getElementById("export-current-view-svg-btn").disabled = false;
+
+    // --- 計算した属性をCSVとして読み込み、自動で色分けまで実行 ---
+    loadCSVText(csvLines.join("\n"), "(自動計算) " + fileName.replace(/\.dxf$/i, "") + "_attributes.csv");
+    document.getElementById("attr-source-state").textContent =
+      "✓ DXFから自動計算した属性を使用中(CSVの読み込みは不要です)";
+    document.getElementById("attr-source-state").style.color = "var(--accent)";
+    /* 色分けと採番は、CSVの読み込みが画面に行き渡ってから行う(以前から100ms待っている)。
+       **待ってから戻る。** まとめ処理は戻ったらすぐ図を描くので、採番の前に戻ると
+       採番前のIDで図ができる */
+    await new Promise((r) => setTimeout(r, 100));
+    document.getElementById("apply-btn").click();
+    renumberIds();  // IDを立面図の左下から自動採番(元IDはSrcID属性に保持)
+    // 同じデータの前回の入力が残っていれば復元を提案する。まとめ処理では手が止まるので訊かない
+    if (!opt.batch) offerNoteRestore();
+    let msg = `DXFを読み込みました: ${meshes.length} オブジェクト\n` +
+      `幾何属性(幅・高さ・面積など)を自動計算しました。\n` +
+      `IDは立面図の左下から自動採番済み(元IDはSrcID属性)。\n` +
+      `原点シフト量: (${ox.toFixed(1)}, ${oy.toFixed(1)}, ${oz.toFixed(1)})`;
+    if (failed > 0) msg += `\n計算できなかったオブジェクト: ${failed} 個`;
+    // 形状を変えて読み込んだ点・除外した点は黙って進めず必ず知らせる
+    if (contours.bulges > 0) msg += `\n円弧(バルジ)${contours.bulges} 箇所は直線として読み込みました`;
+    if (contours.openSkipped > 0) msg += `\n閉じていないポリライン ${contours.openSkipped} 本は対象外にしました`;
+    if (contours.openUsed > 0) msg += `\n閉じフラグの無いポリライン ${contours.openUsed} 本を輪郭として扱いました`;
+    setStatus(msg, failed > 0 || contours.openSkipped > 0);
+    return { ok: true };
+  } catch (err) {
+    hideProgress();
+    setStatus("DXFの読み込みに失敗しました: " + err.message, true);
+    return { ok: false, reason: err.message };
+  }
 }
 
 /* ---- CSVダウンロード ---- */
@@ -5550,6 +5618,93 @@ function refreshBatchAttrList() {
   }
 }
 
+/* まとめ書き出しで選んでいる属性。一覧が空(まだ何も読み込んでいない)なら既定の属性。
+   複数のDXFから書き出すとき(§8.7.5)は、何も読み込まずに始められるため */
+function selectedBatchAttrs() {
+  const boxes = [...document.querySelectorAll("#batch-attr-list input")];
+  if (!boxes.length) return BATCH_DEFAULT_ATTRS.slice();
+  return boxes.filter((cb) => cb.checked).map((cb) => cb.value);
+}
+
+/* まとめ書き出しの進み具合の文。1枚ごとの書き出しと複数DXFの書き出しで同じ言い方にする */
+function batchStepText(label, k, total) {
+  return label === null
+    ? `まとめて書き出し中... 傾きラインの線画 (${total}/${total})`
+    : `まとめて書き出し中... ${label} (${k}/${total})`;
+}
+
+/* 選んだ属性ごとに色分けし直して、立面図SVGを作る。
+   「まとめてZIPで保存」と「複数のDXFから書き出す」(§8.7.5)の両方が使う。
+   画面の状態(選んでいる属性・範囲の入力欄・塗っていた列)は最後に必ず戻す。
+   job   : { attrs, withLines, baseOpt, withBg, bgCache, stem }
+   onStep: (表示名, 何枚目, 枚数) 1枚ごとに呼ぶ。傾きラインの線画では表示名が null
+   戻り値: { entries: [{name, text}], skipped: 範囲が成立しない属性, missing: データに無い属性 } */
+async function renderBatchSheets(job, onStep) {
+  const { attrs, withLines, baseOpt, withBg, bgCache, stem } = job;
+  const sel = document.getElementById("attribute");
+  const prevAttr = sel.value;
+  /* 塗っていた列を退避する。各シートは applyColorize(attr) で**列を直接渡して**塗る。
+     以前は sel.value を差し替えて「いま選んでいる列」を読ませていたため、
+     点検記録で色分け中だと点検の列が返り続け、**どのシートも同じ図**になった */
+  const prevColumn = colorColumn;
+  clearTimeout(reapplyTimer);
+  stashManualRange();   // 入力欄の現在値を持ち主の属性へ預けてから切り替える
+
+  const wasRunning = batchRunning;
+  batchRunning = true;
+  const entries = [], skipped = [], missing = [];
+  const total = attrs.length + (withLines ? 1 : 0);
+  try {
+    for (let i = 0; i < attrs.length; i++) {
+      const attr = attrs[i];
+      onStep(attrLabel(attr), i + 1, total);
+      await new Promise((r) => setTimeout(r, 0));   // 進捗表示を描き直す隙を作る
+      // 複数のDXFから書き出すときは、始めたときのデータにあった列がこのDXFに無いことがある
+      if (!csvColumns.includes(attr)) { missing.push(attrLabel(attr)); continue; }
+      stashManualRange();
+      sel.value = attr;
+      restoreManualRange(attr);
+      updateAttrDescription();
+      if (!applyColorize(attr)) { skipped.push(attrLabel(attr)); continue; }
+      /* 属性ごとのシートに傾きラインは重ねない。まとめ書き出しは
+         「色分けの図」と「傾きラインの線画」を別の紙に分ける作りで、
+         RectAngle を既定の属性から外しているのも二重になるからだった。
+         v1.38.0 で SVG設定の傾きラインを既定オンにしたため、ここが
+         設定をそのまま使っていると色分けの図すべてに線が乗ってしまう */
+      const r = buildElevationSVG({ ...baseOpt, incLines: false, incBackground: withBg, bgCache });
+      // 列名は利用者のCSV由来なので、そのままファイル名にしない。
+      // 記号だけの列名で空になることもあるため、その場合は連番で代用する
+      const part = safeFileNamePart(attr) || String(i + 1);
+      if (r) entries.push({ name: stem + "_" + part + ".svg", text: I18N.trSvg(r.svg) });
+    }
+
+    if (withLines) {
+      onStep(null, total, total);
+      await new Promise((r) => setTimeout(r, 0));
+      // 線画は塗りつぶさないので石の色は関係ない。色分けをやり直す必要はなく、
+      // 凡例も色を説明するものなので外す
+      const lineOpt = { ...baseOpt, noFill: true, incLines: true, incLegend: false, incLabels: false,
+                        incBackground: withBg, bgCache };
+      const r = buildElevationSVG(lineOpt);
+      if (r) entries.push({ name: stem + "_lines.svg", text: I18N.trSvg(r.svg) });
+    }
+  } finally {
+    batchRunning = wasRunning;
+    // 退避しておいた状態に戻す
+    stashManualRange();
+    sel.value = prevAttr;
+    restoreManualRange(prevAttr);
+    updateAttrDescription();
+    if (prevColumn) {
+      applyColorize(prevColumn);
+    } else {
+      // 元々は色分けしていなかったので、素の色に戻す
+      clearColorize();
+    }
+  }
+  return { entries, skipped, missing };
+}
+
 async function exportBatchSVG() {
   const NL = String.fromCharCode(10);
   const attrs = [...document.querySelectorAll("#batch-attr-list input")]
@@ -5580,67 +5735,15 @@ async function exportBatchSVG() {
     }
   }
 
-  // 画面の状態を退避する(最後に必ず戻す)
-  const sel = document.getElementById("attribute");
-  const prevAttr = sel.value;
-  /* 塗っていた列を退避する。各シートは applyColorize(attr) で**列を直接渡して**塗る。
-     以前は sel.value を差し替えて「いま選んでいる列」を読ませていたため、
-     点検記録で色分け中だと点検の列が返り続け、**どのシートも同じ図**になった */
-  const prevColumn = colorColumn;
-  clearTimeout(reapplyTimer);
-  stashManualRange();   // 入力欄の現在値を持ち主の属性へ預けてから切り替える
-
-  batchRunning = true;
-  const entries = [], skipped = [];
-  const stem = exportFileName("elevation");
-  const total = attrs.length + (withLines ? 1 : 0);
+  let res;
   try {
-    for (let i = 0; i < attrs.length; i++) {
-      const attr = attrs[i];
-      showProgress(`まとめて書き出し中... ${attrLabel(attr)} (${i + 1}/${total})`, (i + 1) / total);
-      await new Promise((r) => setTimeout(r, 0));   // 進捗表示を描き直す隙を作る
-      stashManualRange();
-      sel.value = attr;
-      restoreManualRange(attr);
-      updateAttrDescription();
-      if (!applyColorize(attr)) { skipped.push(attrLabel(attr)); continue; }
-      /* 属性ごとのシートに傾きラインは重ねない。まとめ書き出しは
-         「色分けの図」と「傾きラインの線画」を別の紙に分ける作りで、
-         RectAngle を既定の属性から外しているのも二重になるからだった。
-         v1.38.0 で SVG設定の傾きラインを既定オンにしたため、ここが
-         設定をそのまま使っていると色分けの図すべてに線が乗ってしまう */
-      const r = buildElevationSVG({ ...baseOpt, incLines: false, incBackground: withBg, bgCache });
-      // 列名は利用者のCSV由来なので、そのままファイル名にしない。
-      // 記号だけの列名で空になることもあるため、その場合は連番で代用する
-      const part = safeFileNamePart(attr) || String(i + 1);
-      if (r) entries.push({ name: stem + "_" + part + ".svg", text: I18N.trSvg(r.svg) });
-    }
-
-    if (withLines) {
-      showProgress(`まとめて書き出し中... 傾きラインの線画 (${total}/${total})`, 1);
-      await new Promise((r) => setTimeout(r, 0));
-      // 線画は塗りつぶさないので石の色は関係ない。色分けをやり直す必要はなく、
-      // 凡例も色を説明するものなので外す
-      const lineOpt = { ...baseOpt, noFill: true, incLines: true, incLegend: false, incLabels: false,
-                        incBackground: withBg, bgCache };
-      const r = buildElevationSVG(lineOpt);
-      if (r) entries.push({ name: stem + "_lines.svg", text: I18N.trSvg(r.svg) });
-    }
+    res = await renderBatchSheets(
+      { attrs, withLines, baseOpt, withBg, bgCache, stem: exportFileName("elevation") },
+      (label, k, total) => showProgress(batchStepText(label, k, total), k / total));
   } finally {
-    batchRunning = false;
-    // 退避しておいた状態に戻す
-    stashManualRange();
-    sel.value = prevAttr;
-    restoreManualRange(prevAttr);
-    updateAttrDescription();
-    if (prevColumn) {
-      applyColorize(prevColumn);
-    } else {
-      // 元々は色分けしていなかったので、素の色に戻す
-      clearColorize();
-    }
     hideProgress();
   }
+  const { entries, skipped } = res;
 
   if (!entries.length) {
     setStatus("書き出せる図がありませんでした。" + NL + "属性の選択とデータの内容を確認してください。", true);
@@ -5652,18 +5755,287 @@ async function exportBatchSVG() {
     msg += NL + `範囲が成立しないため飛ばした属性: ${skipped.join("・")}` +
       NL + "(最小値が最大値を上回っています。範囲を見直すか、チェックを外してください)";
   }
-  const name = exportFileName("elevation.zip");
+  deliverBatchZip(zip, exportFileName("elevation.zip"), entries.length, msg);
+}
 
-  /* ZIPだけは2段に分ける。共有シートは**押された直後**でしか開けないが、
-     ここに来るまでに属性ごとの色分けとdeflateで数秒かかっており、
-     その権利は既に切れている。作るところで一旦止め、次の一押しで送る */
+/* まとめたZIPを渡す。
+   ZIPだけは2段に分ける。共有シートは**押された直後**でしか開けないが、
+   ここに来るまでに属性ごとの色分けとdeflateで数秒かかっており、
+   その権利は既に切れている。作るところで一旦止め、次の一押し
+   (「まとめてZIPで保存」のボタンが「まとめた図を送る」に変わる)で送る */
+function deliverBatchZip(zip, name, count, msg) {
+  const NL = String.fromCharCode(10);
   if (shareAvailable()) {
-    pendingZip = { blob: zip, name, count: entries.length };
+    pendingZip = { blob: zip, name, count };
     updateBatchButton();
     setStatus(msg + NL + "もう一度ボタンを押すと、メールやチャットに送れます。");
     return;
   }
   downloadBlob(zip, name, msg);
+}
+
+/* ============================================================
+   複数のDXFからまとめて書き出す(§8.7.5)
+   ・DXFを1つずつ読み込み、「まとめてZIPで保存」と同じ図を作る。
+     ZIPは1つで、中をDXFごとのフォルダに分ける。結果の一覧(結果.txt)も入れる
+   ・対象の属性・傾きラインの線画・SVGの設定・範囲の入力は、**始めたときのもの**を
+     全部のDXFに使う。範囲の入力は読み込むたびに消える(disposeModel)ので、
+     始める前に控えておき、1つ読むごとに戻す
+   ・背景モデルは入れない。1つの石垣の写真なので、ほかの石垣には合わない
+   ・色の範囲は2通り。
+       ファイルごと: 1つずつ読み込んで書き出したのと同じ図
+       揃える      : 先に全部を1回読み、自動で決まる側(入力が空欄の側)を
+                     全部のDXFの最小・最大にする。入力した側はどちらでもその値
+   ・読み込めないDXFは飛ばして続ける。1本の失敗で全部をやり直しにしない
+   ・終わったあとは最後のDXFを表示したままにする
+============================================================ */
+let batchRangeOverride = null;   // 属性名 -> {min, max}。範囲を揃えて書き出す間だけ入る(applyColorizeが参照)
+
+/* ZIPの中のフォルダ名。DXFの名前から拡張子を外し、ファイル名に使えない文字を置き換える。
+   同じ名前になったもの(大文字と小文字の違いだけのものを含む。Windowsでは同じフォルダになる)は
+   _2, _3 を付けて分ける。記号だけで空になったら dxf1 のような連番。純関数 */
+function batchFolderNames(fileNames) {
+  const used = new Set(), out = [];
+  fileNames.forEach((n, i) => {
+    const base = safeFileNamePart(String(n).replace(/\.dxf$/i, "")) || "dxf" + (i + 1);
+    let name = base, k = 2;
+    while (used.has(name.toLowerCase())) name = base + "_" + k++;
+    used.add(name.toLowerCase());
+    out.push(name);
+  });
+  return out;
+}
+
+/* 列の最小・最大(数として読める値だけ)。1つも無ければ null。純関数 */
+function columnMinMax(rows, col) {
+  let min = Infinity, max = -Infinity;
+  for (const row of rows) {
+    const s = (row[col] ?? "").toString().trim();
+    if (s === "") continue;
+    const n = Number(s);
+    if (!Number.isFinite(n)) continue;
+    if (n < min) min = n;
+    if (n > max) max = n;
+  }
+  return Number.isFinite(min) ? { min, max } : null;
+}
+
+/* 2つの範囲を合わせる(全部のDXFの最小・最大を集める)。片方が null ならもう片方。純関数 */
+function unionRange(a, b) {
+  if (!a) return b || null;
+  if (!b) return a;
+  return { min: Math.min(a.min, b.min), max: Math.max(a.max, b.max) };
+}
+
+/* 範囲の入力の片側が、数として読めるか(読めなければ自動の側)。純関数 */
+function rangeSideSet(raw) {
+  const s = raw == null ? "" : String(raw).trim();
+  return s !== "" && Number.isFinite(Number(s));
+}
+
+/* その属性の範囲に、自動で決まる側があるか。無ければ範囲の選び方で図は変わらない。
+   manual は範囲の入力 {min, max}。「範囲を手動で指定」を切ってあれば null。純関数 */
+function rangeHasAutoSide(manual) {
+  return !manual || !rangeSideSet(manual.min) || !rangeSideSet(manual.max);
+}
+
+/* 「揃える」で使う範囲。入力した側はその値、自動の側は全部のDXFの最小・最大(all)。
+   全部のDXFに数が無ければ null(その属性は塗れないので、いつもどおり飛ばす)。純関数 */
+function sharedBatchRange(manual, all) {
+  if (!all) return null;
+  if (!manual) return { min: all.min, max: all.max };
+  return {
+    min: rangeSideSet(manual.min) ? Number(String(manual.min).trim()) : all.min,
+    max: rangeSideSet(manual.max) ? Number(String(manual.max).trim()) : all.max,
+  };
+}
+
+/* 結果の一覧(結果.txt)の行。画面の言語に合わせて訳すのは呼び出し側。純関数
+   results: [{ file, folder, ok, reason, sheets, stones, skipped, missing }]
+   shared : 揃えた範囲 [{ label, min, max }]。ファイルごとなら null */
+function multiDXFReportLines(results, shared) {
+  const f = (n) => String(Number(n.toPrecision(6)));
+  const lines = ["複数のDXFからまとめて書き出した結果", ""];
+  lines.push(shared ? "色の範囲: 全部のDXFで揃える" : "色の範囲: ファイルごと");
+  if (shared) {
+    for (const r of shared) lines.push("  " + `${r.label}: ${f(r.min)} 〜 ${f(r.max)}`);
+  }
+  lines.push("");
+  for (const r of results) {
+    if (!r.ok) { lines.push(`${r.file}: 読み込めませんでした(${r.reason})`); continue; }
+    lines.push(`${r.file}: フォルダ ${r.folder} に ${r.sheets} 枚(石 ${r.stones} 個)`);
+    if (r.skipped.length) lines.push("  " + `範囲が成立しないため飛ばした属性: ${r.skipped.join("・")}`);
+    if (r.missing.length) lines.push("  " + `このDXFに無い属性: ${r.missing.join("・")}`);
+  }
+  return lines;
+}
+
+/* 書き出す前に、何が起きるかを見せて範囲の選び方を訊く。
+   "each"(ファイルごと) / "shared"(揃える) / "cancel"(やめる) を返す。
+   choice が false(選んだ属性はどれも両側を入力してある)なら、選び方で図が変わらないので
+   「書き出す」だけを出す(この場合は "each") */
+function askMultiDXF(fileCount, sheets, choice) {
+  const NL = String.fromCharCode(10);
+  return new Promise((resolve) => {
+    const dlg = document.getElementById("multi-dialog");
+    document.getElementById("mdd-message").textContent =
+      `${fileCount} 本のDXFを1つずつ読み込み、それぞれ ${sheets} 枚の図を書き出します。` +
+      "ZIPは1つで、中をDXFごとのフォルダに分けます。";
+    document.getElementById("mdd-detail").textContent = (choice
+      ? "色の範囲を選んでください。範囲を入力した側は、どちらでもその値を使います。" + NL +
+        "ファイルごと: それぞれのDXFの値の幅で塗ります。1本ずつ書き出したときと同じ図です。" + NL +
+        "揃える: 全部のDXFの値の幅で塗るので、図を並べて比べられます。DXFを2回読むため、時間はおよそ2倍かかります。"
+      : "選んだ属性は、どれも範囲の最小・最大を入力してあるため、どのDXFも同じ範囲で塗ります。") + NL +
+      "いま開いているデータは閉じ、終わったあとは最後のDXFを表示します。背景モデルは図に入れません。";
+    for (const id of ["mdd-each", "mdd-shared"]) document.getElementById(id).style.display = choice ? "" : "none";
+    document.getElementById("mdd-go").style.display = choice ? "none" : "";
+    const done = (answer) => { dlg.classList.remove("active"); resolve(answer); };
+    document.getElementById("mdd-each").onclick = () => done("each");
+    document.getElementById("mdd-go").onclick = () => done("each");
+    document.getElementById("mdd-shared").onclick = () => done("shared");
+    document.getElementById("mdd-cancel").onclick = () => done("cancel");
+    dlg.classList.add("active");
+  });
+}
+
+async function exportMultiDXF(fileList) {
+  const NL = String.fromCharCode(10);
+  const files = [...fileList].filter((f) => /\.dxf$/i.test(f.name))
+    .sort((a, b) => a.name.localeCompare(b.name, "ja", { numeric: true }));
+  if (!files.length) {
+    setStatus("DXFが選ばれていません。拡張子が .dxf のファイルを選んでください。", true);
+    return;
+  }
+  if (isLoading) {
+    setStatus("別のファイルを読み込み中です。完了までお待ちください。", true);
+    return;
+  }
+  const attrs = selectedBatchAttrs();
+  const withLines = document.getElementById("batch-inc-lines").checked;
+  if (!attrs.length && !withLines) {
+    setStatus("書き出すものが選ばれていません。属性にチェックを入れるか、傾きラインの線画を選んでください。", true);
+    return;
+  }
+
+  // 始めたときの設定を控える。範囲の入力は、DXFを読み込むたびに消える
+  stashManualRange();
+  const savedRanges = new Map(manualRanges);
+  const savedAccepted = new Set(rangeConflictAccepted);
+  const manualOn = document.getElementById("manual-range").checked;
+  const manualOf = (attr) => (manualOn ? (savedRanges.get(attr) || DEFAULT_RANGES[attr] || { min: "", max: "" }) : null);
+  const baseOpt = { ...readSVGExportOptions(), incBackground: false };
+
+  const mode = await askMultiDXF(files.length, attrs.length + (withLines ? 1 : 0),
+                                 attrs.some((a) => rangeHasAutoSide(manualOf(a))));
+  if (mode === "cancel") { setStatus("書き出しをやめました。"); return; }
+  // 読み込むと属性テーブルが作り直され、メモは失われる(beginLoading と同じ確認を1回だけ)
+  if (hasUnsavedNotes &&
+      !confirm(I18N.tr("保存していないメモがあります。\n読み込むと失われます。続けますか？"))) {
+    return;
+  }
+
+  const shared = mode === "shared";
+  const n = files.length;
+  const slots = n * (shared ? 2 : 1);   // 進み具合: 全体を「DXFの数 × 読む回数」に分ける
+  const folders = batchFolderNames(files.map((f) => f.name));
+  const results = files.map((f, i) => ({ file: f.name, folder: folders[i], ok: false, reason: "",
+                                         sheets: 0, stones: 0, skipped: [], missing: [] }));
+  const restoreRanges = () => {
+    manualRanges.clear();
+    for (const [k, v] of savedRanges) manualRanges.set(k, v);
+    rangeConflictAccepted.clear();
+    for (const a of savedAccepted) rangeConflictAccepted.add(a);
+    restoreManualRange(document.getElementById("attribute").value);
+  };
+  // i 番目のDXFを読み込む。slot は全体の中で何番目の手か(進み具合の位置)
+  const loadOne = async (i, slot, head) => {
+    const f = files[i];
+    const el = document.getElementById("dataset-name");
+    el.value = f.name.replace(/\.[^.]+$/, "");   // 図のファイル名はDXFの名前にする
+    datasetNameAuto = el.value;
+    isLoading = true;
+    setStatus(head);
+    let text;
+    try {
+      text = await f.text();
+    } catch (e) {
+      return { ok: false, reason: "ファイルを読み取れませんでした" };
+    }
+    const r = await loadDXFText(text, f.name, {
+      batch: true,
+      progress: (t, ratio) => showProgress(head + NL + t, (slot + 0.6 * Math.min(1, ratio)) / slots),
+    });
+    isLoading = true;   // 読み込みの最後に外れるので、終わるまで付け直す
+    restoreRanges();
+    return r;
+  };
+
+  const entries = [];
+  let sharedList = null;
+  batchRunning = true;
+  try {
+    if (shared) {
+      const all = new Map();
+      for (let i = 0; i < n; i++) {
+        const head = `DXF ${i + 1}/${n}: ${files[i].name}` + NL + "色の範囲を調べています";
+        const r = await loadOne(i, i, head);
+        if (!r.ok) { results[i].reason = r.reason; continue; }
+        for (const a of attrs) all.set(a, unionRange(all.get(a), columnMinMax(csvRows, a)));
+      }
+      batchRangeOverride = new Map();
+      sharedList = [];
+      for (const a of attrs) {
+        const rg = sharedBatchRange(manualOf(a), all.get(a));
+        if (!rg) continue;
+        batchRangeOverride.set(a, rg);
+        sharedList.push({ label: attrLabel(a), min: rg.min, max: rg.max });
+      }
+    }
+    for (let i = 0; i < n; i++) {
+      if (results[i].reason) continue;   // 1回目で読めなかった
+      const slot = (shared ? n : 0) + i;
+      const head = `DXF ${i + 1}/${n}: ${files[i].name}`;
+      const r = await loadOne(i, slot, head);
+      if (!r.ok) { results[i].reason = r.reason; continue; }
+      const out = await renderBatchSheets(
+        { attrs, withLines, baseOpt, withBg: false, bgCache: new Map(),
+          stem: folders[i] + "/" + exportFileName("elevation") },
+        (label, k, total) => showProgress(head + NL + batchStepText(label, k, total),
+                                          (slot + 0.6 + 0.4 * k / total) / slots));
+      Object.assign(results[i], { ok: true, sheets: out.entries.length, stones: meshes.length,
+                                  skipped: out.skipped, missing: out.missing });
+      entries.push(...out.entries);
+    }
+  } finally {
+    batchRunning = false;
+    batchRangeOverride = null;
+    restoreRanges();
+    if (colorColumn) applyColorize(colorColumn);   // 揃えた範囲で塗ったままにしない
+    hideProgress();
+  }
+
+  const okCount = results.filter((r) => r.ok).length;
+  const failed = results.filter((r) => !r.ok).map((r) => r.file);
+  if (!entries.length) {
+    let msg = "書き出せる図がありませんでした。" + NL + "属性の選択とデータの内容を確認してください。";
+    if (failed.length) msg += NL + `読み込めなかったDXF: ${failed.join("・")}`;
+    setStatus(msg, true);
+    return;
+  }
+  const report = multiDXFReportLines(results, sharedList).map((l) => I18N.tr(l)).join("\r\n") + "\r\n";
+  entries.push({ name: "結果.txt", text: report });
+  const zip = await buildZip(entries);
+  const sheets = entries.length - 1;
+  let msg = `${okCount} 本のDXFから ${sheets} 枚の図をZIPにまとめました (${Math.round(zip.size / 1024)} KB)`;
+  if (shared) msg += NL + "色の範囲: 全部のDXFで揃える";
+  let warn = false;
+  if (failed.length) { msg += NL + `読み込めなかったDXF: ${failed.join("・")}`; warn = true; }
+  if (results.some((r) => r.skipped.length || r.missing.length)) {
+    msg += NL + "飛ばした図があります。くわしくはZIPの中の結果.txtを見てください。";
+    warn = true;
+  }
+  deliverBatchZip(zip, `elevation_${okCount}dxf.zip`, sheets, msg);
+  if (warn && !shareAvailable()) setStatus(msg, true);
 }
 
 /* まとめ書き出しで、背景モデルを全部の図に入れるかを訊く。
@@ -5712,6 +6084,22 @@ document.getElementById("batch-export-btn").addEventListener("click", () => {
   exportBatchSVG().catch((e) => {
     hideProgress();
     setStatus("まとめ書き出しに失敗しました: " + (e && e.message ? e.message : e), true);
+  });
+});
+
+/* 複数のDXFから書き出す(§8.7.5)。ボタンでファイル選択を開く */
+document.getElementById("multi-dxf-btn").addEventListener("click", () => {
+  document.getElementById("multi-dxf-input").click();
+});
+document.getElementById("multi-dxf-input").addEventListener("change", (e) => {
+  const files = [...e.target.files];
+  e.target.value = "";   // 同じファイルを選び直せるようにする
+  if (!files.length) return;
+  exportMultiDXF(files).catch((err) => {
+    batchRunning = false;
+    batchRangeOverride = null;
+    hideProgress();
+    setStatus("まとめ書き出しに失敗しました: " + (err && err.message ? err.message : err), true);
   });
 });
 
@@ -7897,6 +8285,11 @@ function applyColorize(col) {
         if (Number.isFinite(n)) set(n);
         else ignoredRange.push(`${id === "range-min" ? "最小値" : "最大値"}「${raw}」`);
       }
+    }
+    /* 複数のDXFを「範囲を揃えて」書き出す間は、全部のDXFから決めた範囲で塗る(§8.7.5)。
+       入力した側は、その範囲を決めるときに入れてある */
+    if (batchRangeOverride && batchRangeOverride.has(attr)) {
+      ({ min: vmin, max: vmax } = batchRangeOverride.get(attr));
     }
 
     // 範囲が逆転している(最小>最大)ときは、そのまま描くと全て同じ色になる。

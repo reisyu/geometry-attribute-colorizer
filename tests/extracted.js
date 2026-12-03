@@ -950,6 +950,72 @@ function safeFileNamePart(text) {
   return out.slice(0, 80);
 }
 
+function batchFolderNames(fileNames) {
+  const used = new Set(), out = [];
+  fileNames.forEach((n, i) => {
+    const base = safeFileNamePart(String(n).replace(/\.dxf$/i, "")) || "dxf" + (i + 1);
+    let name = base, k = 2;
+    while (used.has(name.toLowerCase())) name = base + "_" + k++;
+    used.add(name.toLowerCase());
+    out.push(name);
+  });
+  return out;
+}
+
+function columnMinMax(rows, col) {
+  let min = Infinity, max = -Infinity;
+  for (const row of rows) {
+    const s = (row[col] ?? "").toString().trim();
+    if (s === "") continue;
+    const n = Number(s);
+    if (!Number.isFinite(n)) continue;
+    if (n < min) min = n;
+    if (n > max) max = n;
+  }
+  return Number.isFinite(min) ? { min, max } : null;
+}
+
+function unionRange(a, b) {
+  if (!a) return b || null;
+  if (!b) return a;
+  return { min: Math.min(a.min, b.min), max: Math.max(a.max, b.max) };
+}
+
+function rangeSideSet(raw) {
+  const s = raw == null ? "" : String(raw).trim();
+  return s !== "" && Number.isFinite(Number(s));
+}
+
+function rangeHasAutoSide(manual) {
+  return !manual || !rangeSideSet(manual.min) || !rangeSideSet(manual.max);
+}
+
+function sharedBatchRange(manual, all) {
+  if (!all) return null;
+  if (!manual) return { min: all.min, max: all.max };
+  return {
+    min: rangeSideSet(manual.min) ? Number(String(manual.min).trim()) : all.min,
+    max: rangeSideSet(manual.max) ? Number(String(manual.max).trim()) : all.max,
+  };
+}
+
+function multiDXFReportLines(results, shared) {
+  const f = (n) => String(Number(n.toPrecision(6)));
+  const lines = ["複数のDXFからまとめて書き出した結果", ""];
+  lines.push(shared ? "色の範囲: 全部のDXFで揃える" : "色の範囲: ファイルごと");
+  if (shared) {
+    for (const r of shared) lines.push("  " + `${r.label}: ${f(r.min)} 〜 ${f(r.max)}`);
+  }
+  lines.push("");
+  for (const r of results) {
+    if (!r.ok) { lines.push(`${r.file}: 読み込めませんでした(${r.reason})`); continue; }
+    lines.push(`${r.file}: フォルダ ${r.folder} に ${r.sheets} 枚(石 ${r.stones} 個)`);
+    if (r.skipped.length) lines.push("  " + `範囲が成立しないため飛ばした属性: ${r.skipped.join("・")}`);
+    if (r.missing.length) lines.push("  " + `このDXFに無い属性: ${r.missing.join("・")}`);
+  }
+  return lines;
+}
+
 function recordFileName(date, who) {
   const parts = ["記録"];
   const d = safeFileNamePart(String(date == null ? "" : date));
@@ -1564,4 +1630,4 @@ function niceScaleLength(m) {
   return (r >= 5 ? 5 : r >= 2 ? 2 : 1) * p;
 }
 
-module.exports = { SHEET_STATES, PALETTE, NOTE_COL, NOTE_LABEL_MAX, ATTR_INFO, JP_ZONES, GEO_ACCEPT_M, GEO_MARGIN, REF_PREFIX, HIST_PREFIX, NOTE_FLAG_COL, COMBO_COL, COMBO_PREV, COMBO_BOTH, COMBO_NOW, COMBO_NONE, SURVEYOR_NONE, FILENAME_NG, FILENAME_TRIM, RECTLINE_HIST_BINS, SURVEY_DATE_COL, SURVEYOR_COL, LEGACY_DATE_COL, LEGACY_WHO_COL, LEGACY_ITEM_SUFFIX, HIT_COL, OLD_HIT_COL, HIT_MULTI, HIT_NONE, OTHER_COLOR, LEGEND_HIST_BINS, NOTE_YES, TOUR_STEPS, COLUMN_TOUR_STEPS, SURVEY_TOUR_STEPS, normalizeId, ocsToWcs, parseDXF, newellNormal, convexHull2D, minAreaRect2D, computeContourAttributes, hsvToRgb, hexToRgb01, lerpColor, numericToColor, isNumericColumn, symmetricAngleColor, angleHistogram, legendModel, legendRowLabels, backgroundImageSize, approxMB, classChipWrite, sheetTap, sheetStep, sheetSummary, sheetRevealShift, pivotedTarget, classChoices, recordHeaderColumns, isRecordColumns, renameLegacyRecordColumns, ledgerColumns, surveyValueColumns, surveyVisualColumns, colorSideOf, hasSurveyEntry, isSurveyHit, surveyHitLabel, csvEscape, rowsToCSV, ledgerCSV, safeFileNamePart, recordFileName, openingAttribute, accumulateFaceNormals, comboState, prevEntryColumns, rowComboState, deriveInputColumns, surveyorLabel, isColorizableColumn, isDevHost, isLiveColorColumn, formatValue, labelText, categoryColorByIndex, solveFitDistance, solveFitOrtho, flipTriangleWinding, parseGLB, worldOffsetFromGLTF, vertexMean, ndcBoxOverlapsView, looksLikeContour, unpackRectLine, contourVertsFromPositions, crc32, deflateRaw, buildZip, inflateRaw, readZipEntries, unzip, contourToSegments, thickLineAttributes, distToSegmentSq, pointInPolygon, polygonArea, normalizeClassValue, isReservedColumn, columnRole, prevBaseRole, isDerivedColumn, refIsCarried, latLonToJPRect, nearestJPZone, estimateJPZone, toMapXY, niceScaleLength };
+module.exports = { SHEET_STATES, PALETTE, NOTE_COL, NOTE_LABEL_MAX, ATTR_INFO, JP_ZONES, GEO_ACCEPT_M, GEO_MARGIN, REF_PREFIX, HIST_PREFIX, NOTE_FLAG_COL, COMBO_COL, COMBO_PREV, COMBO_BOTH, COMBO_NOW, COMBO_NONE, SURVEYOR_NONE, FILENAME_NG, FILENAME_TRIM, RECTLINE_HIST_BINS, SURVEY_DATE_COL, SURVEYOR_COL, LEGACY_DATE_COL, LEGACY_WHO_COL, LEGACY_ITEM_SUFFIX, HIT_COL, OLD_HIT_COL, HIT_MULTI, HIT_NONE, OTHER_COLOR, LEGEND_HIST_BINS, NOTE_YES, TOUR_STEPS, COLUMN_TOUR_STEPS, SURVEY_TOUR_STEPS, normalizeId, ocsToWcs, parseDXF, newellNormal, convexHull2D, minAreaRect2D, computeContourAttributes, hsvToRgb, hexToRgb01, lerpColor, numericToColor, isNumericColumn, symmetricAngleColor, angleHistogram, legendModel, legendRowLabels, backgroundImageSize, approxMB, classChipWrite, sheetTap, sheetStep, sheetSummary, sheetRevealShift, pivotedTarget, classChoices, recordHeaderColumns, isRecordColumns, renameLegacyRecordColumns, ledgerColumns, surveyValueColumns, surveyVisualColumns, colorSideOf, hasSurveyEntry, isSurveyHit, surveyHitLabel, csvEscape, rowsToCSV, ledgerCSV, safeFileNamePart, batchFolderNames, columnMinMax, unionRange, rangeSideSet, rangeHasAutoSide, sharedBatchRange, multiDXFReportLines, recordFileName, openingAttribute, accumulateFaceNormals, comboState, prevEntryColumns, rowComboState, deriveInputColumns, surveyorLabel, isColorizableColumn, isDevHost, isLiveColorColumn, formatValue, labelText, categoryColorByIndex, solveFitDistance, solveFitOrtho, flipTriangleWinding, parseGLB, worldOffsetFromGLTF, vertexMean, ndcBoxOverlapsView, looksLikeContour, unpackRectLine, contourVertsFromPositions, crc32, deflateRaw, buildZip, inflateRaw, readZipEntries, unzip, contourToSegments, thickLineAttributes, distToSegmentSq, pointInPolygon, polygonArea, normalizeClassValue, isReservedColumn, columnRole, prevBaseRole, isDerivedColumn, refIsCarried, latLonToJPRect, nearestJPZone, estimateJPZone, toMapXY, niceScaleLength };

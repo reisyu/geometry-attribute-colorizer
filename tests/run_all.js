@@ -43,6 +43,7 @@ const TESTS = [
   ["test_lwpolyline.js", "LWPOLYLINE形式DXF"],
   ["test_aspect.js", "アスペクト比"],
   ["test_zip.js", "ZIP書き出し"],
+  ["test_multidxf.js", "複数のDXFから書き出す"],
   ["test_unzip.js", "ZIP読み込み(往復)"],
   ["test_bundlecsv.js", "作業データのCSV"],
   ["test_thickline.js", "選択の輪郭線(太線)"],
