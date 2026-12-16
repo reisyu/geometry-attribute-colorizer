@@ -39,15 +39,28 @@ function fetchText(url) {
 
 (async () => {
   let html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
-  const tags = [...html.matchAll(/<script src="(https:[^"]+)"><\/script>/g)];
+  // integrity などの属性が付いていてもよい(v1.56.1 から付けている)
+  const tags = [...html.matchAll(/<script src="(https:[^"]+)"([^>]*)><\/script>/g)];
   if (!tags.length) {
     console.error("CDNのscriptタグが見つかりません。index.htmlの構成を確認してください。");
     process.exit(1);
   }
 
-  for (const [tag, url] of tags) {
+  for (const [tag, url, attrs] of tags) {
     process.stdout.write("取得中: " + url + " ... ");
     let code = await fetchText(url);
+    /* index.html の integrity と照らす。埋め込んだ版はブラウザが確かめないので、
+       作るときに確かめないと、改ざんされた中身がそのまま配布物に入る */
+    const sri = (attrs.match(/integrity="sha512-([^"]+)"/) || [])[1];
+    if (!sri) {
+      console.error("\nintegrity が付いていません: " + url);
+      process.exit(1);
+    }
+    const got = require("crypto").createHash("sha512").update(Buffer.from(code, "utf8")).digest("base64");
+    if (got !== sri) {
+      console.error("\n中身が integrity と一致しません: " + url);
+      process.exit(1);
+    }
     // 埋め込むJSの中に閉じタグの文字列があると、そこでscriptタグが終わってしまう
     code = code.split("</script").join("<" + BACKSLASH + "/script");
     console.log(Math.round(code.length / 1024) + " KB");

@@ -692,8 +692,10 @@
 
 
   /* ---------- プログレス表示 ---------- */
+  /* 覆いと確認の窓は**画面全体**にかける(fixed)。3D表示の枠の中だけ(absolute)だと、
+     処理の最中も左のパネルを押せ、書き出しの途中で別のファイルを読み込めた */
   #progress-overlay {
-    position: absolute;
+    position: fixed;
     inset: 0;
     display: none;
     align-items: center;
@@ -746,7 +748,7 @@
   #tour-card .tour-note { margin-top: 10px; font-size: calc(12px * var(--ui-scale)); }
   #tour-dim { position: fixed; inset: 0; background: rgba(8, 9, 11, 0.62); z-index: 30; }
   #range-dialog, #bg-dialog, #multi-dialog {
-    position: absolute;
+    position: fixed;
     inset: 0;
     display: none;
     align-items: center;
@@ -1801,6 +1803,7 @@ DXF・内蔵サンプル・このアプリが書き出したGLB(作業データ�
 (最小値が最大値を上回っています。範囲を見直すか、チェックを外してください)|(The minimum is above the maximum. Check the range or uncheck the option)
 もう一度ボタンを押すと、メールやチャットに送れます。|Press the button again to send it by email or chat.
 複数のDXFからまとめて書き出す…|Export from multiple DXF files…
+書き出しが終わるまでお待ちください。|Please wait until the export finishes.
 DXFを複数選ぶと、1つずつ読み込んで上と同じ図を書き出し、DXFごとのフォルダに分けてZIP1つにまとめます。対象の属性とSVGの設定は、いまの選択を使います|Choose several DXF files to load them one at a time and export the same drawings as above, packed into one ZIP with a folder for each DXF. The current attribute selection and SVG settings are used.
 複数のDXFからまとめて書き出します|Export from multiple DXF files
 ファイルごとの範囲で書き出す|Export with a range per file
@@ -2806,8 +2809,11 @@ const I18N = (() => {
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<!-- 外部ライブラリは、中身が改ざんされていないかをブラウザに確かめさせる(integrity)。
+     値は cdnjs が公表しているものと、取得した中身から計算したものの両方で一致を確かめた。
+     版を上げるときは integrity も必ず書き換える(古い値のままだと読み込まれず、起動しない) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha512-dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1/ey98U3t2vZ0qQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js" integrity="sha512-dfX5uYVXzyU8+KHqj8bjo7UkOdg18PaOtpa48djpNbZHwExddghZ+ZmzWT06R5v6NSk3ZUfsH6FNEDepLx9hPQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>
 "use strict";
 
@@ -3335,7 +3341,7 @@ let meshes = [];                 // {mesh, matchName} の配列
 let csvRows = [];                // CSVの行(オブジェクトの配列)
 let csvColumns = [];             // 列名
 let originalMaterials = new Map(); // mesh.uuid -> 元マテリアル
-const APP_VERSION = "1.56.0";     // リリース時に更新する(CHANGELOG.mdと対応)
+const APP_VERSION = "1.56.1";     // リリース時に更新する(CHANGELOG.mdと対応)
 
 /* 安定版の公開先。**ここが決まるまでは空のままにする**。
 
@@ -3381,13 +3387,42 @@ function setDatasetNameFromFile(filename) {
    カンマ・引用符・改行を含む値を引用符で囲む。データ名(日本語・記号入り)や
    テキスト属性を安全に出力し、BIツール・pandasでそのまま読める形にする */
 function csvEscape(v) {
-  const s = String(v ?? "");
+  const s = csvFormulaGuard(String(v ?? ""));
   if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
   return s;
 }
+/* 表計算ソフトで式として動く書き出しを止める(CSVインジェクション対策)。
+   = + - @ とタブ・改行で始まる値は、Excel などが開いたときに式として動く。
+   細工したZIPを受け取って書き出し直すと、外部へのリンクなどが動きうる。
+   先頭に「'」を付けて文字として読ませる。
+   **数(-1.5 など)と1文字だけの値(「-」)には付けない。** 数は式にならず、付けると
+   読み戻したときに数でなくなる。読み戻すときは csvFormulaUnguard で外す。純関数 */
+const CSV_FORMULA_HEAD = /^[=+\-@\t\r]/;
+/* 式として動く形か。先頭の「'」をすべて外してから見る。こうすると、利用者が
+   もともと「'=」と書いた値も「''=」と書いて、読み戻すと「'=」に戻る(往復で変わらない) */
+function csvFormulaLike(s) {
+  const t = s.replace(/^'+/, "");
+  return t.length >= 2 && CSV_FORMULA_HEAD.test(t) && !Number.isFinite(Number(t));
+}
+function csvFormulaGuard(s) {
+  return csvFormulaLike(s) ? "'" + s : s;
+}
+/* csvFormulaGuard で付けた「'」を1つ外す。付けたときと同じ条件のものだけ。純関数 */
+function csvFormulaUnguard(s) {
+  return typeof s === "string" && s[0] === "'" && csvFormulaLike(s) ? s.slice(1) : s;
+}
+/* CSVを読むときに渡す設定。見出しと値の両方から「'」を外す */
+const CSV_PARSE_OPTS = { header: true, skipEmptyLines: true,
+  transformHeader: (h) => csvFormulaUnguard(h), transform: (v) => csvFormulaUnguard(v) };
+
 function beginLoading() {
   if (isLoading) {
     setStatus("別のファイルを読み込み中です。完了までお待ちください。", true);
+    return false;
+  }
+  // 書き出しの途中で読み込むと、前半と後半で別のデータの図ができる
+  if (exportBusy) {
+    setStatus("書き出しが終わるまでお待ちください。", true);
     return false;
   }
   // 読み込むと属性テーブルが作り直され、メモは失われる。
@@ -5650,7 +5685,10 @@ async function renderBatchSheets(job, onStep) {
   clearTimeout(reapplyTimer);
   stashManualRange();   // 入力欄の現在値を持ち主の属性へ預けてから切り替える
 
-  const wasRunning = batchRunning;
+  /* 外側(複数のDXFから書き出す)が立てた印なら、下ろすのも外側に任せる。
+     以前は「始めたときの値」に戻していたため、2回続けて押すと、2回目が1回目の途中の
+     「実行中」を覚えて最後に戻し、印が立ったままになった(範囲の確認が出ず、色分けが黙って止まる) */
+  const owner = !batchRunning;
   batchRunning = true;
   const entries = [], skipped = [], missing = [];
   const total = attrs.length + (withLines ? 1 : 0);
@@ -5689,7 +5727,7 @@ async function renderBatchSheets(job, onStep) {
       if (r) entries.push({ name: stem + "_lines.svg", text: I18N.trSvg(r.svg) });
     }
   } finally {
-    batchRunning = wasRunning;
+    if (owner) batchRunning = false;
     // 退避しておいた状態に戻す
     stashManualRange();
     sel.value = prevAttr;
@@ -5705,7 +5743,29 @@ async function renderBatchSheets(job, onStep) {
   return { entries, skipped, missing };
 }
 
+/* 書き出しの最中か(まとめ書き出し・複数のDXFから書き出す)。最中は、書き出しも
+   読み込みも受け付けない(§8.7.4)。ボタンの2回押し、選んだボタンでEnterを押すこと、
+   途中でファイルを落とすことを止める。画面の覆いだけでは、キーボードの操作は止まらない */
+let exportBusy = false;
+function beginExport() {
+  if (exportBusy) {
+    setStatus("書き出しが終わるまでお待ちください。", true);
+    return false;
+  }
+  if (isLoading) {
+    setStatus("別のファイルを読み込み中です。完了までお待ちください。", true);
+    return false;
+  }
+  exportBusy = true;
+  return true;
+}
+
 async function exportBatchSVG() {
+  if (!beginExport()) return;
+  try { await exportBatchSVGInner(); } finally { exportBusy = false; }
+}
+
+async function exportBatchSVGInner() {
   const NL = String.fromCharCode(10);
   const attrs = [...document.querySelectorAll("#batch-attr-list input")]
     .filter((cb) => cb.checked).map((cb) => cb.value);
@@ -5899,6 +5959,11 @@ function askMultiDXF(fileCount, sheets, choice) {
 }
 
 async function exportMultiDXF(fileList) {
+  if (!beginExport()) return;
+  try { await exportMultiDXFInner(fileList); } finally { exportBusy = false; }
+}
+
+async function exportMultiDXFInner(fileList) {
   const NL = String.fromCharCode(10);
   const files = [...fileList].filter((f) => /\.dxf$/i.test(f.name))
     .sort((a, b) => a.name.localeCompare(b.name, "ja", { numeric: true }));
@@ -6602,8 +6667,7 @@ wrap.addEventListener("drop", (e) => {
 ============================================================ */
 function loadCSVText(text, displayName) {
   Papa.parse(text, {
-    header: true,
-    skipEmptyLines: true,
+    ...CSV_PARSE_OPTS,
     complete: (result) => {
       loadCSVTable(result.data, result.meta.fields || [], displayName);
     },
@@ -7327,7 +7391,7 @@ async function loadBundle(file) {
 
   const dec = new TextDecoder();
   const parse = (bytes) => {
-    const r = Papa.parse(dec.decode(bytes).replace(/^﻿/, ""), { header: true, skipEmptyLines: true });
+    const r = Papa.parse(dec.decode(bytes).replace(/^﻿/, ""), CSV_PARSE_OPTS);
     return { rows: r.data || [], cols: (r.meta.fields || []) };
   };
   // 記録CSVは点検日の列を持つ。台帳はそれを持たない。中身で見分ける
@@ -7438,8 +7502,7 @@ function updateReferenceUI(res) {
 
 function loadReferenceCSVText(text, displayName) {
   Papa.parse(text, {
-    header: true,
-    skipEmptyLines: true,
+    ...CSV_PARSE_OPTS,
     complete: (result) => {
       const { rows, cols: allCols } = renameLegacyRecordColumns(result.meta.fields, result.data);
       const cols = allCols.filter((c) => !c.startsWith(REF_PREFIX));
@@ -8143,7 +8206,10 @@ function categoryColorByIndex(i) {
   const alt = i % 2 === 0;
   return hsvToRgb(hue, alt ? 0.80 : 0.55, alt ? 0.92 : 0.75);
 }
-let categoryColorCache = {};
+/* 値を鍵にする辞書は、どれも Object.create(null) で作る。ふつうの {} だと、値が
+   「constructor」「toString」「__proto__」の石で、元から持っている同名の中身が当たり、
+   その石が黒く塗られて凡例からも消えた(v1.56.0 まで) */
+let categoryColorCache = Object.create(null);
 let categoryOthers = new Set();  // 「その他」に集約されたカテゴリ名
 
 /* 属性ごとに「どの値にどの色番号を割り当てたか」を覚えておく(値の並び=色番号)。
@@ -8324,7 +8390,7 @@ function applyColorize(col) {
     }
   }
 
-  categoryColorCache = {};
+  categoryColorCache = Object.create(null);
   categoryOthers = new Set();
   attributesByMesh.clear();
 
@@ -8332,7 +8398,7 @@ function applyColorize(col) {
   // 初めて見る値だけを出現数の多い順に末尾へ足す(既存の色を動かさないため)。
   // 「上位のみ色分け」がONなら、出現数が上位7カテゴリ以外を「その他」(グレー)に集約する
   if (!numericMode) {
-    const counts = {};
+    const counts = Object.create(null);   // 値を鍵にする(categoryColorCache の説明)
     for (const row of csvRows) {
       const v = (row[attr] ?? "").toString().trim();
       if (v === "") continue;
@@ -11566,10 +11632,11 @@ function saveNotes() {
     const key = noteSlotKey(fp);
     const store = readNoteStore();
 
-    const cols = {};
+    // 列の名前・元IDを鍵にする。「__proto__」という名前でも消えないように(categoryColorCache の説明)
+    const cols = Object.create(null);
     let n = 0, skipped = 0;
     for (const col of targets) {
-      const map = {};
+      const map = Object.create(null);
       for (const row of csvRows) {
         const text = String(row[col] ?? "");
         if (text === "") continue;
@@ -11595,7 +11662,7 @@ function saveNotes() {
     /* 点検項目かどうかも控える。値だけを控えていたため、復元すると種別が
        分からず属性の列に倒され、**点検の記録が台帳側に入って記録として
        数えられなくなっていた**。属性は既定なので、点検項目だけを書く */
-    const kinds = {};
+    const kinds = Object.create(null);
     for (const col of Object.keys(cols)) if (surveyCols.has(col)) kinds[col] = "survey";
     if (n === 0) delete store.slots[key];
     else store.slots[key] = { savedAt: Date.now(), fp, cols, kinds };

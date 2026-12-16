@@ -90,6 +90,8 @@ const FILENAME_TRIM = '._ ' + String.fromCharCode(0x3000);
 
 const RECTLINE_HIST_BINS = 24;
 
+const CSV_FORMULA_HEAD = /^[=+\-@\t\r]/;
+
 const SURVEY_DATE_COL = "InspectionDate";
 
 const SURVEYOR_COL = "点検者";
@@ -919,7 +921,7 @@ function surveyHitLabel(row, cols) {
 }
 
 function csvEscape(v) {
-  const s = String(v ?? "");
+  const s = csvFormulaGuard(String(v ?? ""));
   if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
   return s;
 }
@@ -948,6 +950,19 @@ function safeFileNamePart(text) {
   while (out.length && FILENAME_TRIM.indexOf(out[0]) >= 0) out = out.slice(1);
   while (out.length && FILENAME_TRIM.indexOf(out[out.length - 1]) >= 0) out = out.slice(0, -1);
   return out.slice(0, 80);
+}
+
+function csvFormulaLike(s) {
+  const t = s.replace(/^'+/, "");
+  return t.length >= 2 && CSV_FORMULA_HEAD.test(t) && !Number.isFinite(Number(t));
+}
+
+function csvFormulaGuard(s) {
+  return csvFormulaLike(s) ? "'" + s : s;
+}
+
+function csvFormulaUnguard(s) {
+  return typeof s === "string" && s[0] === "'" && csvFormulaLike(s) ? s.slice(1) : s;
 }
 
 function batchFolderNames(fileNames) {
@@ -1630,4 +1645,4 @@ function niceScaleLength(m) {
   return (r >= 5 ? 5 : r >= 2 ? 2 : 1) * p;
 }
 
-module.exports = { SHEET_STATES, PALETTE, NOTE_COL, NOTE_LABEL_MAX, ATTR_INFO, JP_ZONES, GEO_ACCEPT_M, GEO_MARGIN, REF_PREFIX, HIST_PREFIX, NOTE_FLAG_COL, COMBO_COL, COMBO_PREV, COMBO_BOTH, COMBO_NOW, COMBO_NONE, SURVEYOR_NONE, FILENAME_NG, FILENAME_TRIM, RECTLINE_HIST_BINS, SURVEY_DATE_COL, SURVEYOR_COL, LEGACY_DATE_COL, LEGACY_WHO_COL, LEGACY_ITEM_SUFFIX, HIT_COL, OLD_HIT_COL, HIT_MULTI, HIT_NONE, OTHER_COLOR, LEGEND_HIST_BINS, NOTE_YES, TOUR_STEPS, COLUMN_TOUR_STEPS, SURVEY_TOUR_STEPS, normalizeId, ocsToWcs, parseDXF, newellNormal, convexHull2D, minAreaRect2D, computeContourAttributes, hsvToRgb, hexToRgb01, lerpColor, numericToColor, isNumericColumn, symmetricAngleColor, angleHistogram, legendModel, legendRowLabels, backgroundImageSize, approxMB, classChipWrite, sheetTap, sheetStep, sheetSummary, sheetRevealShift, pivotedTarget, classChoices, recordHeaderColumns, isRecordColumns, renameLegacyRecordColumns, ledgerColumns, surveyValueColumns, surveyVisualColumns, colorSideOf, hasSurveyEntry, isSurveyHit, surveyHitLabel, csvEscape, rowsToCSV, ledgerCSV, safeFileNamePart, batchFolderNames, columnMinMax, unionRange, rangeSideSet, rangeHasAutoSide, sharedBatchRange, multiDXFReportLines, recordFileName, openingAttribute, accumulateFaceNormals, comboState, prevEntryColumns, rowComboState, deriveInputColumns, surveyorLabel, isColorizableColumn, isDevHost, isLiveColorColumn, formatValue, labelText, categoryColorByIndex, solveFitDistance, solveFitOrtho, flipTriangleWinding, parseGLB, worldOffsetFromGLTF, vertexMean, ndcBoxOverlapsView, looksLikeContour, unpackRectLine, contourVertsFromPositions, crc32, deflateRaw, buildZip, inflateRaw, readZipEntries, unzip, contourToSegments, thickLineAttributes, distToSegmentSq, pointInPolygon, polygonArea, normalizeClassValue, isReservedColumn, columnRole, prevBaseRole, isDerivedColumn, refIsCarried, latLonToJPRect, nearestJPZone, estimateJPZone, toMapXY, niceScaleLength };
+module.exports = { SHEET_STATES, PALETTE, NOTE_COL, NOTE_LABEL_MAX, ATTR_INFO, JP_ZONES, GEO_ACCEPT_M, GEO_MARGIN, REF_PREFIX, HIST_PREFIX, NOTE_FLAG_COL, COMBO_COL, COMBO_PREV, COMBO_BOTH, COMBO_NOW, COMBO_NONE, SURVEYOR_NONE, FILENAME_NG, FILENAME_TRIM, RECTLINE_HIST_BINS, CSV_FORMULA_HEAD, SURVEY_DATE_COL, SURVEYOR_COL, LEGACY_DATE_COL, LEGACY_WHO_COL, LEGACY_ITEM_SUFFIX, HIT_COL, OLD_HIT_COL, HIT_MULTI, HIT_NONE, OTHER_COLOR, LEGEND_HIST_BINS, NOTE_YES, TOUR_STEPS, COLUMN_TOUR_STEPS, SURVEY_TOUR_STEPS, normalizeId, ocsToWcs, parseDXF, newellNormal, convexHull2D, minAreaRect2D, computeContourAttributes, hsvToRgb, hexToRgb01, lerpColor, numericToColor, isNumericColumn, symmetricAngleColor, angleHistogram, legendModel, legendRowLabels, backgroundImageSize, approxMB, classChipWrite, sheetTap, sheetStep, sheetSummary, sheetRevealShift, pivotedTarget, classChoices, recordHeaderColumns, isRecordColumns, renameLegacyRecordColumns, ledgerColumns, surveyValueColumns, surveyVisualColumns, colorSideOf, hasSurveyEntry, isSurveyHit, surveyHitLabel, csvEscape, rowsToCSV, ledgerCSV, safeFileNamePart, csvFormulaLike, csvFormulaGuard, csvFormulaUnguard, batchFolderNames, columnMinMax, unionRange, rangeSideSet, rangeHasAutoSide, sharedBatchRange, multiDXFReportLines, recordFileName, openingAttribute, accumulateFaceNormals, comboState, prevEntryColumns, rowComboState, deriveInputColumns, surveyorLabel, isColorizableColumn, isDevHost, isLiveColorColumn, formatValue, labelText, categoryColorByIndex, solveFitDistance, solveFitOrtho, flipTriangleWinding, parseGLB, worldOffsetFromGLTF, vertexMean, ndcBoxOverlapsView, looksLikeContour, unpackRectLine, contourVertsFromPositions, crc32, deflateRaw, buildZip, inflateRaw, readZipEntries, unzip, contourToSegments, thickLineAttributes, distToSegmentSq, pointInPolygon, polygonArea, normalizeClassValue, isReservedColumn, columnRole, prevBaseRole, isDerivedColumn, refIsCarried, latLonToJPRect, nearestJPZone, estimateJPZone, toMapXY, niceScaleLength };
